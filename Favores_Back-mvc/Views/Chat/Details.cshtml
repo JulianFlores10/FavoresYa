@@ -1,0 +1,167 @@
+﻿@model Favores_Back_mvc.Models.Chat
+@{
+    ViewData["Title"] = "Chat";
+    var usuarioId = Context.Session.GetInt32("UsuarioId");
+
+    bool yaCalifico = ViewBag.YaCalifico ?? false;
+    int totalCalificaciones = ViewBag.TotalCalificaciones ?? 0;
+
+    double promedio = ViewBag.Promedio ?? 0d;
+    int estrellas = (int)Math.Round(promedio);
+
+    // Evita CS8604: Mensajes puede ser null
+    var mensajesOrdenados = (Model.Mensajes ?? Enumerable.Empty<Favores_Back_mvc.Models.Mensaje>())
+        .OrderBy(m => m.FechaHora)
+        .ToList();
+}
+
+<h2>Chat del Favor: @Model.Favor?.Titulo</h2>
+<hr />
+
+@if (Model.Favor?.Estado == "CerradoDefinitivo")
+{
+    <div class="mb-3">
+        <strong>Promedio:</strong>
+        @for (int i = 1; i <= 5; i++)
+        {
+            if (i <= estrellas)
+            {
+                <span style="color:gold; font-size:20px;">★</span>
+            }
+            else
+            {
+                <span style="color:lightgray; font-size:20px;">★</span>
+            }
+        }
+        <span class="ms-2">(@promedio.ToString("0.0"))</span>
+    </div>
+}
+
+<div class="mb-3">
+    <strong>Creador:</strong> @Model.Creador?.Email <br />
+    <strong>Ejecutor:</strong> @Model.Ejecutor?.Email <br />
+    <strong>Fecha:</strong> @Model.FechaCreacion.ToString("dd/MM/yyyy HH:mm")
+</div>
+
+<!-- CONTENEDOR PRINCIPAL -->
+<div style="border:1px solid #ccc; border-radius:10px; padding:20px; height:450px; overflow-y:auto; background:#f7f7f7;">
+    @if (mensajesOrdenados.Any())
+    {
+        @foreach (var m in mensajesOrdenados)
+        {
+            bool soyYo = (usuarioId == m.RemitenteId);
+            var claseContenedor = soyYo ? "mensaje-propio" : "mensaje-ajeno";
+            var claseBurbuja = soyYo ? "burbuja-propia" : "burbuja-ajena";
+
+            <div class="mensaje-contenedor @claseContenedor">
+                <div class="burbuja @claseBurbuja">
+                    <strong>@m.Remitente?.Email</strong><br />
+                    @m.Texto
+                </div>
+                <small class="mensaje-fecha">
+                    @m.FechaHora.ToString("dd/MM HH:mm")
+                </small>
+            </div>
+        }
+    }
+    else
+    {
+        <p class="text-muted">No hay mensajes en este chat.</p>
+    }
+</div>
+
+<hr />
+
+@if (Model.Favor?.Estado != "CerradoDefinitivo")
+{
+    <!-- FORMULARIO MENSAJE -->
+    <form asp-action="EnviarMensaje" method="post">
+        <input type="hidden" name="chatId" value="@Model.Id" />
+
+        <div class="form-group mb-2">
+            <textarea name="texto" class="form-control" rows="2" placeholder="Escribe un mensaje..." required></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Enviar</button>
+
+        <a asp-controller="Favor"
+               asp-action="Details"
+               asp-route-id="@Model.FavorId"
+               class="btn btn-secondary">
+            Volver al Favor
+        </a>
+    </form>
+}
+else
+{
+    <div class="alert alert-info mt-2">
+        El chat está cerrado definitivamente. No se pueden enviar más mensajes.
+    </div>
+
+    <a asp-controller="Favor"
+           asp-action="Details"
+           asp-route-id="@Model.FavorId"
+           class="btn btn-secondary">
+        Volver al Favor
+    </a>
+}
+
+<!-- SOLO EL CREADOR PUEDE CERRAR -->
+@if (Model.Favor?.Estado != "Finalizado"
+    && Model.Favor?.Estado != "CerradoDefinitivo"
+    && usuarioId == Model.CreadorId)
+{
+    <form asp-action="CerrarFavor" method="post">
+        <input type="hidden" name="chatId" value="@Model.Id" />
+        <button type="submit" class="btn btn-success mt-2">
+            Cerrar Favor
+        </button>
+    </form>
+}
+
+<!-- CALIFICACION -->
+@if (Model.Favor?.Estado == "Finalizado"
+    && usuarioId != null
+    && !yaCalifico
+    && totalCalificaciones < 2)
+{
+    <hr />
+    <h4>Calificar Usuario</h4>
+
+    <form asp-controller="Calificacion" asp-action="Crear" method="post">
+        <input type="hidden" name="favorId" value="@Model.FavorId" />
+
+        <div class="mb-2">
+            <label>Puntuación</label>
+            <select name="puntuacion" class="form-control" required>
+                <option value="">Seleccione</option>
+                @for (int i = 1; i <= 5; i++)
+                {
+                    <option value="@i">@i</option>
+                }
+            </select>
+        </div>
+
+        <div class="mb-2">
+            <textarea name="comentario" class="form-control" placeholder="Comentario opcional"></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-warning">
+            Enviar Calificación
+        </button>
+    </form>
+}
+
+@if (Model.Favor?.Estado == "CerradoDefinitivo")
+{
+    <div class="alert alert-success mt-3">
+        Favor completamente evaluado y cerrado.
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger mt-3">
+        @TempData["Error"]
+    </div>
+}
