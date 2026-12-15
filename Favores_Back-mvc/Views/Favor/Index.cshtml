@@ -29,9 +29,9 @@
 
 <div class="container mt-4">
 
-    <!-- HEADER + BOT”N CREAR -->
+    <!-- HEADER + BOT√ìN CREAR -->
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="fw-bold">Favores disponibles</h2>
+        <h2 class="fw-bold">Explorar favores</h2>
 
         @if (rol == "ADMIN")
         {
@@ -41,24 +41,57 @@
         }
     </div>
 
+    <div class="row g-3 mb-4">
+        <div class="col-4"><div class="activity-stat"><span>Publicados</span><strong>@ViewBag.Publicados</strong></div></div>
+        <div class="col-4"><div class="activity-stat"><span>En curso</span><strong>@ViewBag.EnCurso</strong></div></div>
+        <div class="col-4"><div class="activity-stat"><span>Finalizados</span><strong>@ViewBag.Finalizados</strong></div></div>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-warning">@TempData["Error"]</div>
+    }
+    @if (TempData["Ok"] != null)
+    {
+        <div class="alert alert-success">@TempData["Ok"]</div>
+    }
+
+    <form asp-action="Index" method="get" class="card border-0 shadow-sm p-3 mb-4">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4"><label for="titulo" class="form-label">T√≠tulo</label><input id="titulo" name="titulo" value="@ViewBag.Titulo" class="form-control" placeholder="Buscar favor" /></div>
+            <div class="col-md-3">
+                <label for="categoria" class="form-label">Categor√≠a</label>
+                <select id="categoria" name="categoria" class="form-select">
+                    <option value="">Todas</option>
+                    @foreach (var categoria in (IEnumerable<string>)ViewBag.Categorias)
+                    {
+                        <option value="@categoria" selected="@(categoria == (string?)ViewBag.Categoria)">@categoria</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3"><label for="ubicacion" class="form-label">Ubicaci√≥n</label><input id="ubicacion" name="ubicacion" value="@ViewBag.Ubicacion" class="form-control" /></div>
+            <div class="col-md-2 d-flex gap-2"><button class="btn btn-primary">Buscar</button><a asp-action="Index" class="btn btn-outline-secondary">Limpiar</a></div>
+        </div>
+    </form>
+
     <!-- LISTADO -->
     <div class="row g-4">
 
         @foreach (var f in Model)
         {
             <div class="col-12 col-md-6 col-lg-4">
-                <div class="card shadow-sm border-0 favor-card">
+                <div class="card shadow-sm border-0 favor-card h-100">
 
                     <!-- IMAGEN -->
                     <img src="/img/categorias/@(
                          f.Categoria?
                           .ToLower()
                           .Replace(" ", "")
-                          .Replace("·", "a")
-                          .Replace("È", "e")
-                          .Replace("Ì", "i")
-                          .Replace("Û", "o")
-                          .Replace("˙", "u")
+                          .Replace("√°", "a")
+                          .Replace("√©", "e")
+                          .Replace("√≠", "i")
+                          .Replace("√≥", "o")
+                          .Replace("√∫", "u")
                           ?? "default"
                      ).jpg"
                          onerror="this.src='/img/favores/default-favor.jpg'"
@@ -67,15 +100,18 @@
 
                     <div class="card-body">
 
-                        <!-- TÕTULO -->
-                        <h5 class="fw-bold">@f.Titulo</h5>
+                        <!-- T√çTULO -->
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <h5 class="fw-bold">@f.Titulo</h5>
+                            <span class="badge @(f.Estado == "Publicado" ? "bg-success" : f.Estado == "En curso" ? "bg-warning text-dark" : "bg-secondary")">@f.Estado</span>
+                        </div>
 
-                        <!-- CATEGORÕA -->
+                        <!-- CATEGOR√çA -->
                         <span class="badge bg-info text-dark">
                             <i class="bi bi-tag"></i> @f.Categoria
                         </span>
 
-                        <!-- UBICACI”N -->
+                        <!-- UBICACI√ìN -->
                         <p class="mt-2 mb-1 text-muted">
                             <i class="bi bi-geo-alt"></i> @f.Ubicacion
                         </p>
@@ -92,14 +128,15 @@
                             @(f.Creador?.Nombre ?? "Usuario desconocido")
                         </p>
 
-                        <!-- BOT”N VER DETALLE -->
+                        <!-- BOT√ìN VER DETALLE -->
                         <a asp-controller="Favor" asp-action="Details" asp-route-id="@f.Id"
                            class="btn btn-outline-primary w-100 mt-2">
                             Ver detalles
                         </a>
 
-                        @if (usuarioId == f.CreadorId)
+                        @if (usuarioId == f.CreadorId && f.Estado == "Publicado")
                         {
+                            <a asp-action="Edit" asp-route-id="@f.Id" class="btn btn-outline-secondary w-100 mt-2">Editar</a>
                             <form asp-controller="Favor" asp-action="Delete" asp-route-id="@f.Id" method="post">
                                 <button class="btn btn-outline-danger w-100 mt-2">
                                     <i class="bi bi-trash"></i> Eliminar

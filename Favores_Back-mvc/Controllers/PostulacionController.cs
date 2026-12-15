@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Favores_Back_mvc.Context;
 using Favores_Back_mvc.Models;
@@ -25,10 +25,9 @@ namespace Favores_Back_mvc.Controllers
             return View(postulaciones);
         }
 
-        // ============================================================
         // POSTULARSE A UN FAVOR
-        // ============================================================
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Postularse(int favorId)
         {
             var usuarioId = HttpContext.Session.GetInt32("UsuarioId");
@@ -36,6 +35,16 @@ namespace Favores_Back_mvc.Controllers
             if (usuarioId == null)
             {
                 TempData["Error"] = "Debes iniciar sesión.";
+                return RedirectToAction("Details", "Favor", new { id = favorId });
+            }
+
+            var favor = await _context.Favores.FindAsync(favorId);
+            if (favor == null)
+                return NotFound();
+
+            if (favor.Estado != "Publicado" || favor.CreadorId == usuarioId.Value)
+            {
+                TempData["Error"] = "No puedes postularte a este favor.";
                 return RedirectToAction("Details", "Favor", new { id = favorId });
             }
 
@@ -65,10 +74,9 @@ namespace Favores_Back_mvc.Controllers
             return RedirectToAction("Details", "Favor", new { id = favorId });
         }
 
-        // ============================================================
-        // ACEPTAR POSTULACIÓN → CREA CHAT AUTOMÁTICAMENTE
-        // ============================================================
+        // ACEPTAR POSTULACIonCREA CHAT AUTOMÁTICAMENTE
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Aceptar(int id)
         {
             var postulacion = await _context.Postulaciones
@@ -84,6 +92,20 @@ namespace Favores_Back_mvc.Controllers
                 TempData["Error"] = "La postulación no tiene datos suficientes.";
                 return RedirectToAction("Index");
             }
+
+            var usuarioId = HttpContext.Session.GetInt32("UsuarioId");
+            if (usuarioId != postulacion.Favor.CreadorId ||
+                postulacion.Favor.Estado != "Publicado" || postulacion.Estado != "Pendiente")
+            {
+                TempData["Error"] = "No se puede aceptar esta postulación.";
+                return RedirectToAction("Details", "Favor", new { id = postulacion.FavorId });
+            }
+
+            var restantes = await _context.Postulaciones
+                .Where(p => p.FavorId == postulacion.FavorId && p.Id != id && p.Estado == "Pendiente")
+                .ToListAsync();
+            foreach (var otra in restantes)
+                otra.Estado = "Rechazada";
 
             // 1) Cambiar estado de la postulación
             postulacion.Estado = "Aceptada";

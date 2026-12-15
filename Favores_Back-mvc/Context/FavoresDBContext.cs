@@ -70,11 +70,10 @@ namespace Favores_Back_mvc.Context
                 .HasForeignKey(m => m.ChatId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // ===============================
-            // CALIFICACIONES
-            // ===============================
 
-            // Un Favor puede tener muchas Calificaciones (máximo 2 lógicamente)
+            // CALIFICACIONES
+
+            // Un Favor puede tener muchas Calificaciones
             modelBuilder.Entity<Calificacion>()
                 .HasOne(c => c.Favor)
                 .WithMany()

@@ -1,4 +1,4 @@
-﻿.btn-primary {
+.btn-primary {
     background-color: #007bff;
     border: none;
 }
@@ -39,3 +39,15 @@
     filter: brightness(0.9);
 }
 
+
+
+body.bg-light { background-color: #f3f6f5 !important; }
+.navbar.bg-primary, footer.bg-primary { background-color: #174c49 !important; }
+.btn-primary { background-color: #21766d; }
+.btn-primary:hover { background-color: #195c55; }
+.text-primary { color: #21766d !important; }
+.btn-outline-primary { color: #21766d; border-color: #21766d; }
+.btn-outline-primary:hover { background-color: #21766d; border-color: #21766d; color: white; }
+.activity-stat { background: white; border: 1px solid #dde7e3; border-radius: 12px; padding: 16px; }
+.activity-stat span { display: block; color: #536963; font-size: .9rem; }
+.activity-stat strong { display: block; color: #174c49; font-size: 1.7rem; }

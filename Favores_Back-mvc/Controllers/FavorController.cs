@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Favores_Back_mvc.Context;
 using Favores_Back_mvc.Models;
@@ -14,21 +14,33 @@ namespace Favores_Back_mvc.Controllers
             _context = context;
         }
 
-        // ============================
         // LISTADO DE FAVORES
-        // ============================
-        public async Task<IActionResult> Index()
-        {
-            var favores = await _context.Favores
-                .Include(f => f.Creador)
-                .ToListAsync();
 
-            return View(favores);
+        public async Task<IActionResult> Index(string? titulo, string? categoria, string? ubicacion)
+        {
+            var consulta = _context.Favores.Include(f => f.Creador).AsQueryable();
+
+            ViewBag.Publicados = await consulta.CountAsync(f => f.Estado == "Publicado");
+            ViewBag.EnCurso = await consulta.CountAsync(f => f.Estado == "En curso");
+            ViewBag.Finalizados = await consulta.CountAsync(f => f.Estado == "Finalizado" || f.Estado == "CerradoDefinitivo");
+            ViewBag.Categorias = await consulta.Select(f => f.Categoria).Distinct().OrderBy(c => c).ToListAsync();
+            ViewBag.Titulo = titulo;
+            ViewBag.Categoria = categoria;
+            ViewBag.Ubicacion = ubicacion;
+
+            if (!string.IsNullOrWhiteSpace(titulo))
+                consulta = consulta.Where(f => f.Titulo.Contains(titulo.Trim()));
+            if (!string.IsNullOrWhiteSpace(categoria))
+                consulta = consulta.Where(f => f.Categoria == categoria);
+            if (!string.IsNullOrWhiteSpace(ubicacion))
+                consulta = consulta.Where(f => f.Ubicacion.Contains(ubicacion.Trim()));
+
+            return View(await consulta.OrderByDescending(f => f.FechaCreacion).ToListAsync());
         }
 
-        // ============================
+  
         // CREAR FAVOR (GET)
-        // ============================
+    
         public IActionResult Create()
         {
             var rol = HttpContext.Session.GetString("UsuarioRol");
@@ -42,9 +54,9 @@ namespace Favores_Back_mvc.Controllers
             return View();
         }
 
-        // ============================
+
         // CREAR FAVOR (POST)
-        // ============================
+  
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Favor favor)
@@ -75,9 +87,9 @@ namespace Favores_Back_mvc.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // ============================
+
         // DETALLES DE FAVOR
-        // ============================
+     
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)
@@ -95,9 +107,9 @@ namespace Favores_Back_mvc.Controllers
             return View(favor);
         }
 
-        // ============================
+  
         // EDITAR FAVOR (GET)
-        // ============================
+
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null)
@@ -111,7 +123,7 @@ namespace Favores_Back_mvc.Controllers
             var usuarioId = HttpContext.Session.GetInt32("UsuarioId");
 
             // Solo creador o admin puede editar
-            if (favor.CreadorId != usuarioId && HttpContext.Session.GetString("UsuarioRol") != "ADMIN")
+            if (favor.CreadorId != usuarioId || favor.Estado != "Publicado")
             {
                 TempData["Error"] = "No tienes permiso para editar este favor.";
                 return RedirectToAction("Index");
@@ -120,9 +132,9 @@ namespace Favores_Back_mvc.Controllers
             return View(favor);
         }
 
-        // ============================
+        
         // EDITAR FAVOR (POST)
-        // ============================
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, Favor favor)
@@ -139,7 +151,7 @@ namespace Favores_Back_mvc.Controllers
             var usuarioId = HttpContext.Session.GetInt32("UsuarioId");
 
             // Seguridad
-            if (original.CreadorId != usuarioId && HttpContext.Session.GetString("UsuarioRol") != "ADMIN")
+            if (original.CreadorId != usuarioId || original.Estado != "Publicado")
             {
                 TempData["Error"] = "No puedes editar este favor.";
                 return RedirectToAction("Index");
@@ -148,7 +160,9 @@ namespace Favores_Back_mvc.Controllers
             if (!ModelState.IsValid)
                 return View(favor);
 
-            favor.CreadorId = original.CreadorId; // No permitir cambiar creador
+            favor.CreadorId = original.CreadorId;
+            favor.Estado = original.Estado;
+            favor.FechaCreacion = original.FechaCreacion;
 
             _context.Update(favor);
             await _context.SaveChangesAsync();
@@ -157,9 +171,9 @@ namespace Favores_Back_mvc.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // ============================
+       
         // ELIMINAR FAVOR (GET)
-        // ============================
+       
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null)
@@ -176,8 +190,8 @@ namespace Favores_Back_mvc.Controllers
             if (favor == null)
                 return NotFound();
 
-            // 🔒 SOLO EL CREADOR
-            if (favor.CreadorId != usuarioId)
+            //  SOLO EL CREADOR
+            if (favor.CreadorId != usuarioId || favor.Estado != "Publicado")
             {
                 TempData["Error"] = "Solo podés eliminar tus propios favores.";
                 return RedirectToAction("Index");
@@ -187,9 +201,8 @@ namespace Favores_Back_mvc.Controllers
         }
 
 
-        // ============================
-        // ELIMINAR FAVOR (POST)
-        // ============================
+        // ELIMINAR FAVOR 
+
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
@@ -207,14 +220,14 @@ namespace Favores_Back_mvc.Controllers
             if (favor == null)
                 return RedirectToAction("Index");
 
-            // 🔒 SOLO EL CREADOR
-            if (favor.CreadorId != usuarioId)
+            //SOLO EL CREADOR
+            if (favor.CreadorId != usuarioId || favor.Estado != "Publicado")
             {
                 TempData["Error"] = "Solo podés eliminar tus propios favores.";
                 return RedirectToAction("Index");
             }
 
-            // 🧹 BORRAR DEPENDENCIAS
+            //BORRAR DEPENDENCIAS
             if (favor.Chat != null)
                 _context.Chats.Remove(favor.Chat);
 

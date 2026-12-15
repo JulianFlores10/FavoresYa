@@ -1,4 +1,4 @@
-﻿@model Favores_Back_mvc.Models.Favor
+@model Favores_Back_mvc.Models.Favor
 @using System.Linq
 
 @{
@@ -29,6 +29,14 @@
 </style>
 
 <div class="container mt-4">
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-warning">@TempData["Error"]</div>
+    }
+    @if (TempData["Ok"] != null)
+    {
+        <div class="alert alert-success">@TempData["Ok"]</div>
+    }
 
     <!-- ============================
          IMAGEN PRINCIPAL
@@ -42,6 +50,7 @@
     ============================= -->
     <div class="mt-4">
         <h2 class="fw-bold">@Model.Titulo</h2>
+        <span class="badge bg-secondary">@Model.Estado</span>
 
         <span class="badge bg-info text-dark">
             <i class="bi bi-tag"></i> @Model.Categoria
@@ -111,6 +120,10 @@
                 Eres el creador del favor y no puedes postularte.
             </div>
         }
+        else if (Model.Estado != "Publicado")
+        {
+            <div class="alert alert-secondary">Este favor ya no recibe postulaciones.</div>
+        }
         else if (yaSePostulo)
         {
             <div class="alert alert-success">
@@ -153,7 +166,7 @@
                             <span>@p.Mensaje</span>
                         </div>
 
-                        @if (esCreador && p.Estado == "Pendiente")
+                        @if (esCreador && p.Estado == "Pendiente" && Model.Estado == "Publicado")
                         {
                             <form asp-controller="Postulacion" asp-action="Aceptar" method="post">
                                 <input type="hidden" name="id" value="@p.Id" />
@@ -177,7 +190,7 @@
     <!-- ============================
          BOTÓN AL CHAT
     ============================= -->
-    @if (Model.Chat != null)
+    @if (Model.Chat != null && (usuarioId == Model.Chat.CreadorId || usuarioId == Model.Chat.EjecutorId))
     {
         <a asp-controller="Chat" asp-action="Details" asp-route-id="@Model.Chat.Id"
            class="btn btn-outline-primary btn-lg w-100 mt-4">

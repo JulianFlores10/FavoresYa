@@ -1,4 +1,4 @@
-﻿@model Favores_Back_mvc.Models.Usuario
+@model Favores_Back_mvc.Models.Usuario
 
 @{
     ViewData["Title"] = "Mi Perfil";
@@ -38,7 +38,7 @@
                 <div class="col-md-4 mb-3">
                     <div class="p-3 bg-light rounded-3 shadow-sm">
                         <h5 class="fw-bold text-primary">Reputación</h5>
-                        <p class="fs-4 fw-bold">@Model.Reputacion ⭐</p>
+                        <p class="fs-4 fw-bold">@Model.Reputacion.ToString("0.0") ⭐</p>
                     </div>
                 </div>
 
@@ -56,6 +56,12 @@
                     </div>
                 </div>
 
+            </div>
+
+            <div class="row g-3 text-center mb-4">
+                <div class="col-md-4"><div class="activity-stat"><span>Favores publicados</span><strong>@ViewBag.FavoresCreados</strong></div></div>
+                <div class="col-md-4"><div class="activity-stat"><span>Postulaciones</span><strong>@ViewBag.Postulaciones</strong></div></div>
+                <div class="col-md-4"><div class="activity-stat"><span>Favores realizados</span><strong>@ViewBag.FavoresRealizados</strong></div></div>
             </div>
 
             <!-- BOTÓN EDITAR -->

@@ -14,15 +14,15 @@ namespace Favores_Back_mvc.Controllers
             _context = context;
         }
 
-        // ============================
+
         // LOGIN (GET)
-        // ============================
+ 
         public IActionResult Index()
         {
             return View();
         }
 
-        // ============================
+
         // LOGIN (POST)
         [HttpPost]
         public async Task<IActionResult> Index(string email, string password)
@@ -44,20 +44,20 @@ namespace Favores_Back_mvc.Controllers
 
             HttpContext.Session.SetInt32("UsuarioId", usuario.Id);
             HttpContext.Session.SetString("UsuarioEmail", usuario.Email);
-            HttpContext.Session.SetString("UsuarioRol", usuario.Rol); // 🔥 AGREGADO
+            HttpContext.Session.SetString("UsuarioRol", usuario.Rol); 
 
             return RedirectToAction("Index", "Favor");
         }
 
-        // ============================
+   
         // REGISTRO (GET)
-        // ============================
+
         public IActionResult Register()
         {
             return View();
         }
 
-        // ============================
+
         // REGISTRO (POST)
         [HttpPost]
         public async Task<IActionResult> Register(string nombre, string email, string password, string rol)
@@ -82,7 +82,7 @@ namespace Favores_Back_mvc.Controllers
                 Nombre = nombre.Trim(),
                 Email = email.Trim(),
                 PasswordHash = password.Trim(),
-                Rol = rol.Trim(),            // ←✔ SE ESTABLECE EL ROL
+                Rol = rol.Trim(),            // ESTABLECE EL ROL
                 FechaRegistro = DateTime.Now,
                 Activo = true,
                 Reputacion = 0
@@ -101,9 +101,9 @@ namespace Favores_Back_mvc.Controllers
 
 
 
-        // ============================
+
         // LOGOUT
-        // ============================
+
         public IActionResult Logout()
         {
             HttpContext.Session.Clear();

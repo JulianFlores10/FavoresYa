@@ -29,6 +29,9 @@ namespace Favores_Back_mvc.Controllers
 
             var usuarioId = HttpContext.Session.GetInt32("UsuarioId");
 
+            if (usuarioId != chat.CreadorId && usuarioId != chat.EjecutorId)
+                return Unauthorized();
+
             if (chat.Favor != null)
             {
                 var calificaciones = await _context.Calificaciones
@@ -67,16 +70,19 @@ namespace Favores_Back_mvc.Controllers
             if (chat == null)
                 return RedirectToAction("Index", "Favor");
 
-            // BLOQUEAR MENSAJES SI ESTA CERRADO DEFINITIVO
+            if (usuarioId != chat.CreadorId && usuarioId != chat.EjecutorId)
+                return Unauthorized();
+
+            // BLOQUEAR MENSAJES SI ESTA CERRADO 
             if (chat.Favor != null && chat.Favor.Estado == "CerradoDefinitivo")
             {
-                TempData["Error"] = "El chat est· cerrado definitivamente.";
+                TempData["Error"] = "El chat est√° cerrado definitivamente.";
                 return RedirectToAction("Details", new { id = chatId });
             }
 
             if (string.IsNullOrWhiteSpace(texto))
             {
-                TempData["Error"] = "El mensaje no puede estar vacÌo.";
+                TempData["Error"] = "El mensaje no puede estar vac√≠o.";
                 return RedirectToAction("Details", new { id = chatId });
             }
 
@@ -114,6 +120,9 @@ namespace Favores_Back_mvc.Controllers
             // SOLO CREADOR
             if (usuarioId != chat.CreadorId)
                 return Unauthorized();
+
+            if (chat.Favor.Estado != "En curso")
+                return BadRequest();
 
             chat.Favor.Estado = "Finalizado";
 

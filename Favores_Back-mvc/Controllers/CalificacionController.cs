@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Favores_Back_mvc.Context;
 using Favores_Back_mvc.Models;
@@ -20,6 +20,9 @@ namespace Favores_Back_mvc.Controllers
             var usuarioId = HttpContext.Session.GetInt32("UsuarioId");
             if (usuarioId == null)
                 return RedirectToAction("Index", "Login");
+
+            if (puntuacion < 1 || puntuacion > 5 || (comentario?.Length ?? 0) > 300)
+                return BadRequest();
 
             var favor = await _context.Favores
                 .Include(f => f.Chat)
@@ -60,6 +63,16 @@ namespace Favores_Back_mvc.Controllers
             _context.Calificaciones.Add(calificacion);
             await _context.SaveChangesAsync();
 
+            var evaluado = await _context.Usuarios.FindAsync(evaluadoId);
+            if (evaluado != null)
+            {
+                var recibidas = await _context.Calificaciones
+                    .Where(c => c.EvaluadoId == evaluadoId)
+                    .ToListAsync();
+                evaluado.CantidadCalificaciones = recibidas.Count;
+                evaluado.Reputacion = recibidas.Average(c => c.Puntuacion);
+            }
+
             // Verificar si ya hay 2 calificaciones
             var total = await _context.Calificaciones
                 .CountAsync(c => c.FavorId == favorId);
@@ -67,8 +80,9 @@ namespace Favores_Back_mvc.Controllers
             if (total >= 2)
             {
                 favor.Estado = "CerradoDefinitivo";
-                await _context.SaveChangesAsync();
             }
+
+            await _context.SaveChangesAsync();
 
             return RedirectToAction("Details", "Chat", new { id = favor.Chat.Id });
         }

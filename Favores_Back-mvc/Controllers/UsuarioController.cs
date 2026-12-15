@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Favores_Back_mvc.Context;
 using Favores_Back_mvc.Models;
@@ -14,9 +14,7 @@ namespace Favores_Back_mvc.Controllers
             _context = context;
         }
 
-        // ============================
         // LISTADO (Solo Admin)
-        // ============================
         public async Task<IActionResult> Index()
         {
             var rol = HttpContext.Session.GetString("UsuarioRol");
@@ -29,9 +27,9 @@ namespace Favores_Back_mvc.Controllers
             return View(await _context.Usuarios.ToListAsync());
         }
 
-        // ============================
+
         // CREAR USUARIO (GET) – SOLO ADMIN
-        // ============================
+
         public IActionResult Create()
         {
             var rol = HttpContext.Session.GetString("UsuarioRol");
@@ -41,9 +39,8 @@ namespace Favores_Back_mvc.Controllers
             return View();
         }
 
-        // ============================
         // CREAR USUARIO (POST) – SOLO ADMIN
-        // ============================
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(string nombre, string email, string passwordHash, string rol)
@@ -78,9 +75,9 @@ namespace Favores_Back_mvc.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // ============================
+
         // PERFIL – USUARIO LOGUEADO
-        // ============================
+
         public async Task<IActionResult> Perfil()
         {
             var usuarioId = HttpContext.Session.GetInt32("UsuarioId");
@@ -94,12 +91,14 @@ namespace Favores_Back_mvc.Controllers
             if (usuario == null)
                 return RedirectToAction("Logout", "Login");
 
+            ViewBag.FavoresCreados = await _context.Favores.CountAsync(f => f.CreadorId == usuario.Id);
+            ViewBag.Postulaciones = await _context.Postulaciones.CountAsync(p => p.UsuarioId == usuario.Id);
+            ViewBag.FavoresRealizados = await _context.Chats.CountAsync(c => c.EjecutorId == usuario.Id && c.Favor != null &&
+                (c.Favor.Estado == "Finalizado" || c.Favor.Estado == "CerradoDefinitivo"));
+
             return View(usuario);
         }
-
-        // ============================
         // EDITAR PERFIL (GET)
-        // ============================
         public async Task<IActionResult> EditarPerfil()
         {
             var usuarioId = HttpContext.Session.GetInt32("UsuarioId");
@@ -115,9 +114,7 @@ namespace Favores_Back_mvc.Controllers
             return View(usuario);
         }
 
-        // ============================
         // EDITAR PERFIL (POST)
-        // ============================
         [HttpPost]
         public async Task<IActionResult> EditarPerfil(int id, string nombre, string email, IFormFile? foto)
         {
@@ -162,9 +159,9 @@ namespace Favores_Back_mvc.Controllers
             return RedirectToAction("Perfil");
         }
 
-        // ============================
+   
         // ELIMINAR USUARIO (SOLO ADMIN)
-        // ============================
+
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null) return NotFound();
